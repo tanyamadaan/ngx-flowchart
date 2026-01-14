@@ -29,7 +29,12 @@ import { FcModelService } from './model.service';
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'fc-node',
-  template: '<ng-template #nodeContent></ng-template>',
+  // template: '<ng-template #nodeContent></ng-template>',
+  template: `
+    <ng-template #nodeContent></ng-template>
+    <div class="fc-resize-handle fc-resize-se" *ngIf="node.resizable" 
+       (mousedown)="resizestart($event)"></div>
+  `,
   styleUrls: ['./node.component.scss']
 })
 export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChanges {
@@ -61,6 +66,9 @@ export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChange
   @Input()
   dragging: boolean;
 
+  @Input()
+  resizing: boolean;
+
   @HostBinding('attr.id')
   get nodeId(): string {
     return this.node.id;
@@ -76,29 +84,67 @@ export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChange
     return this.node.x + 'px';
   }
 
+  @HostBinding('style.width')
+  get width(): string {
+    if (this.node.width() || this.node.width() > 0) {
+      return this.node.width() + 'px';
+    }
+    else {
+      return 150 + 'px'
+    }
+  }
+
+  @HostBinding('style.height')
+  get height(): string {
+    if (this.node.height() || this.node.height() > 0) {
+      return this.node.height() + 'px';
+    }
+    else {
+      return 32 + 'px'
+    }
+  }
+
   nodeComponent: FcNodeComponent;
 
-  @ViewChild('nodeContent', {read: ViewContainerRef, static: true}) nodeContentContainer: ViewContainerRef;
+  @ViewChild('nodeContent', { read: ViewContainerRef, static: true }) nodeContentContainer: ViewContainerRef;
+
+  private _resizeObserver?: ResizeObserver;
+  private _resizing = false;
+  private _startX = 0;
+  private _startY = 0;
+  private _startWidth = 0;
+  private _startHeight = 0;
+  // Add helper method to detect default functions
+  private isDefaultDimensionFunction(func: any): boolean {
+    const funcString = func.toString();
+    return funcString.includes('offsetWidth') || funcString.includes('offsetHeight');
+  }
 
   constructor(@Inject(FC_NODE_COMPONENT_CONFIG) private nodeComponentConfig: FcNodeComponentConfig,
-              private elementRef: ElementRef<HTMLElement>,
-              private componentFactoryResolver: ComponentFactoryResolver) {
+    private elementRef: ElementRef<HTMLElement>,
+    private componentFactoryResolver: ComponentFactoryResolver) {
   }
 
   ngOnInit(): void {
+    console.log('🔍 NODE INIT - ID:', this.node.id, 'Resizable:', this.node.resizable);
     if (!this.userNodeCallbacks) {
       this.userNodeCallbacks = {};
     }
-    this.userNodeCallbacks.nodeEdit = this.userNodeCallbacks.nodeEdit || (() => {});
-    this.userNodeCallbacks.doubleClick = this.userNodeCallbacks.doubleClick || (() => {});
-    this.userNodeCallbacks.mouseDown = this.userNodeCallbacks.mouseDown || (() => {});
-    this.userNodeCallbacks.mouseEnter = this.userNodeCallbacks.mouseEnter || (() => {});
-    this.userNodeCallbacks.mouseLeave = this.userNodeCallbacks.mouseLeave || (() => {});
+    this.userNodeCallbacks.nodeEdit = this.userNodeCallbacks.nodeEdit || (() => { });
+    this.userNodeCallbacks.doubleClick = this.userNodeCallbacks.doubleClick || (() => { });
+    this.userNodeCallbacks.mouseDown = this.userNodeCallbacks.mouseDown || (() => { });
+    this.userNodeCallbacks.mouseEnter = this.userNodeCallbacks.mouseEnter || (() => { });
+    this.userNodeCallbacks.mouseLeave = this.userNodeCallbacks.mouseLeave || (() => { });
 
     const element = $(this.elementRef.nativeElement);
+    // console.log('📏 Element dimensions on init - Width:', this.node.width(),
+    //   'Height:', this.node.height());
     element.addClass(FlowchartConstants.nodeClass);
     if (!this.node.readonly) {
       element.attr('draggable', 'true');
+    }
+    if (this.node.resizable) {
+      element.attr('resizable', 'true');
     }
     this.updateNodeClass();
     this.modelservice.nodes.setHtmlElement(this.node.id, element[0]);
@@ -110,14 +156,75 @@ export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChange
     this.nodeComponent.userNodeCallbacks = this.userNodeCallbacks;
     this.nodeComponent.node = this.node;
     this.nodeComponent.modelservice = this.modelservice;
-    this.updateNodeComponent();
     this.nodeComponent.width = this.elementRef.nativeElement.offsetWidth;
     this.nodeComponent.height = this.elementRef.nativeElement.offsetHeight;
+    this.updateNodeComponent();
+    console.log("this.elementRef.nativeElement", this.elementRef.nativeElement)
+
+
+    // Setup nodeRectInfo to always reflect DOM size
+    this.nodeComponent.nodeRectInfo = {
+      top: () => this.node.y ?? 0,
+      left: () => this.node.x ?? 0,
+      bottom: () => (this.node.y ?? 0) + (this.elementRef?.nativeElement?.offsetHeight ?? 0),
+      right: () => (this.node.x ?? 0) + (this.elementRef?.nativeElement?.offsetWidth ?? 0),
+      width: () => this.elementRef?.nativeElement?.offsetWidth ?? 150,
+      height: () => this.elementRef?.nativeElement?.offsetHeight ?? 32,
+      resizable: this.node?.resizable
+    };
+
+    console.log("this.nodeComponent.nodeRectInfo.width()", this.nodeComponent.nodeRectInfo.width());
+    console.log("this.elementRef?.nativeElement?.offsetWidth", this.elementRef?.nativeElement?.offsetWidth)
+    console.log("From lib: resizable", this.nodeComponent.nodeRectInfo.resizable);
+
+    // WITH: Only set if no custom function exists
+    if (typeof this.node.width !== 'function' || this.isDefaultDimensionFunction(this.node.width)) {
+      console.log("No custom function")
+      this.node.width = this.nodeComponent.nodeRectInfo.width.bind(this.nodeComponent.nodeRectInfo);
+
+    }
+    if (typeof this.node.height !== 'function' || this.isDefaultDimensionFunction(this.node.height)) {
+      this.node.height = this.nodeComponent.nodeRectInfo.height.bind(this.nodeComponent.nodeRectInfo);
+    }
+
+
+    // this.node.width = this.nodeComponent.nodeRectInfo.width.bind(this.nodeComponent.nodeRectInfo);
+    // this.node.height = this.nodeComponent.nodeRectInfo.height.bind(this.nodeComponent.nodeRectInfo);
   }
 
   ngAfterViewInit(): void {
-    this.nodeComponent.width = this.elementRef.nativeElement.offsetWidth;
-    this.nodeComponent.height = this.elementRef.nativeElement.offsetHeight;
+    // Observe changes in size and update node width/height automatically
+    if (this.elementRef?.nativeElement) {
+      this._resizeObserver = new ResizeObserver(() => {
+        if (this.node.resizable) {
+          console.log("Inside ResizeObserver");
+          // this.node.width = this.nodeComponent.nodeRectInfo.width.bind(this.nodeComponent.nodeRectInfo);
+          // this.node.height = this.nodeComponent.nodeRectInfo.height.bind(this.nodeComponent.nodeRectInfo);
+          if (!this.node.width || typeof this.node.width !== 'function') {
+            this.node.width = this.nodeComponent.nodeRectInfo.width.bind(this.nodeComponent.nodeRectInfo);
+          }
+          if (!this.node.height || typeof this.node.height !== 'function') {
+            this.node.height = this.nodeComponent.nodeRectInfo.height.bind(this.nodeComponent.nodeRectInfo);
+          }
+        }
+      });
+      this._resizeObserver.observe(this.elementRef.nativeElement);
+    }
+    console.log('🔍 NODE AFTER VIEW INIT - ID:', this.node.id);
+    console.log('📏 Final dimensions - Width:', this.node.width(),
+      'Height:', this.node.height());
+    console.log('node style', this.elementRef.nativeElement.style)
+
+    // this.nodeComponent.width = this.elementRef.nativeElement.offsetWidth;
+    // this.nodeComponent.height = this.elementRef.nativeElement.offsetHeight;
+    if (typeof this.node.width !== 'function') {
+      this.node.width = this.nodeComponent.nodeRectInfo.width.bind(this.nodeComponent.nodeRectInfo);
+      console.log("this.node.width", this.node.width())
+      console.log("this.nodeComponent.nodeRectInfo", this.nodeComponent.nodeRectInfo)
+    }
+    if (typeof this.node.height !== 'function') {
+      this.node.height = this.nodeComponent.nodeRectInfo.height.bind(this.nodeComponent.nodeRectInfo);
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -125,7 +232,7 @@ export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChange
     for (const propName of Object.keys(changes)) {
       const change = changes[propName];
       if (!change.firstChange && change.currentValue !== change.previousValue) {
-        if (['selected', 'edit', 'underMouse', 'mouseOverConnector', 'dragging'].includes(propName)) {
+        if (['selected', 'edit', 'underMouse', 'mouseOverConnector', 'dragging', 'resizing'].includes(propName)) {
           updateNode = true;
         }
       }
@@ -142,6 +249,7 @@ export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChange
     this.toggleClass(element, FlowchartConstants.editClass, this.edit);
     this.toggleClass(element, FlowchartConstants.hoverClass, this.underMouse);
     this.toggleClass(element, FlowchartConstants.draggingClass, this.dragging);
+    this.toggleClass(element, FlowchartConstants.resizingClass, this.resizing);
   }
 
   private updateNodeComponent() {
@@ -150,6 +258,7 @@ export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChange
     this.nodeComponent.underMouse = this.underMouse;
     this.nodeComponent.mouseOverConnector = this.mouseOverConnector;
     this.nodeComponent.dragging = this.dragging;
+    this.nodeComponent.resizing = this.resizing;
   }
 
   private toggleClass(element: JQuery<HTMLElement>, clazz: string, set: boolean) {
@@ -200,6 +309,17 @@ export class FcNodeContainerComponent implements OnInit, AfterViewInit, OnChange
     }
   }
 
+  @HostListener('resizestart', ['$event'])
+  resizestart(event: MouseEvent) {
+    console.log('👆 Resize handle clicked on node:', this.node.id);
+    if (!this.node.readonly && this.node.resizable) {
+      console.log('➡️  Forwarding to resize service');
+      this.callbacks.nodeResizestart(event, this.node);
+    } else {
+      console.log('❌ Not forwarding - readonly:', this.node.readonly, 'resizable:', this.node.resizable);
+    }
+  }
+
 }
 
 @Directive()
@@ -232,6 +352,9 @@ export abstract class FcNodeComponent implements OnInit {
 
   @Input()
   dragging: boolean;
+
+  @Input()
+  resizing: boolean;
 
   flowchartConstants = FlowchartConstants;
 

@@ -179,4 +179,114 @@
       right: -13px;
     }
   }
+
+   /* Resize Handle Styles */
+  .fc-resize-handle {
+    position: absolute;
+    background: #007bff;
+    border: 2px solid #ffffff;
+    border-radius: 2px;
+    z-index: 100;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    pointer-events: all;
+    
+    &:hover {
+      background: #0056b3;
+      transform: scale(1.2);
+    }
+  }
+
+  .fc-node.resizing .fc-resize-handle {
+    background: #0056b3;
+    transform: scale(1.1);
+  }
+
+  /* Specific handle positions */
+  .fc-resize-north {
+    top: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 8px;
+    cursor: ns-resize;
+  }
+
+  .fc-resize-south {
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 8px;
+    cursor: ns-resize;
+  }
+
+  .fc-resize-east {
+    right: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 12px;
+    cursor: ew-resize;
+  }
+
+  .fc-resize-west {
+    left: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 12px;
+    cursor: ew-resize;
+  }
+
+  .fc-resize-northeast {
+    top: -4px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    cursor: nesw-resize;
+  }
+
+  .fc-resize-northwest {
+    top: -4px;
+    left: -4px;
+    width: 10px;
+    height: 10px;
+    cursor: nwse-resize;
+  }
+
+  .fc-resize-southeast {
+    bottom: -4px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    cursor: nwse-resize;
+  }
+
+  .fc-resize-southwest {
+    bottom: -4px;
+    left: -4px;
+    width: 10px;
+    height: 10px;
+    cursor: nesw-resize;
+  }
+
+  /* Hide resize handles when node is not resizable */
+  .fc-node:not(.resizable) .fc-resize-handle {
+    display: none !important;
+  }
+
+  /* Show resize handles on hover for resizable nodes */
+  .fc-node.resizable:not(.resizing):hover .fc-resize-handle {
+    display: block;
+  }
+
+  /* Optional: hide handles by default and show on hover */
+  .fc-node.resizable:not(:hover):not(.resizing) .fc-resize-handle {
+    opacity: 0.6;
+  }
+
+  .fc-node.resizable:hover .fc-resize-handle,
+  .fc-node.resizing .fc-resize-handle {
+    opacity: 1;
+  }
 }

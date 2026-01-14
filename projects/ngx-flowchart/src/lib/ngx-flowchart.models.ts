@@ -27,6 +27,7 @@ export const FlowchartConstants = {
   activeClass: htmlPrefix + '-active',
   hoverClass: htmlPrefix + '-hover',
   draggingClass: htmlPrefix + '-dragging',
+  resizingClass: htmlPrefix + '-resizing',
   edgeClass: htmlPrefix + '-edge',
   edgeLabelClass: htmlPrefix + '-edge-label',
   connectorClass: htmlPrefix + '-connector',
@@ -57,7 +58,7 @@ export interface FcConnector {
   type: string;
 }
 
-export interface FcNode extends FcCoords {
+export interface FcNode extends FcCoords, FcNodeRectInfo {
   id: string;
   name: string;
   connectors: Array<FcConnector>;
@@ -66,12 +67,13 @@ export interface FcNode extends FcCoords {
 }
 
 export interface FcNodeRectInfo {
-  width(): number;
-  height(): number;
-  top(): number;
-  left(): number;
-  right(): number;
-  bottom(): number;
+  resizable?: boolean; // NEW: optional flag
+  width?(): number;
+  height?(): number;
+  top?(): number;
+  left?(): number;
+  right?(): number;
+  bottom?(): number;
 }
 
 export interface FcConnectorRectInfo {
@@ -133,6 +135,9 @@ export interface FcCallbacks {
   connectorMouseEnter: (event: MouseEvent, connector: FcConnector) => void;
   connectorMouseLeave: (event: MouseEvent, connector: FcConnector) => void;
   nodeClicked: (event: MouseEvent, node: FcNode) => void;
+  nodeResizestart(event: MouseEvent, node: FcNode): void;
+  nodeResizeend(event: MouseEvent): void;
+  // nodeResized?: (event: MouseEvent, node: FcNode, newWidth: number, newHeight: number) => void;
 }
 
 export interface FcAdjacentList {

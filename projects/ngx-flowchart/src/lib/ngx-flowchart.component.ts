@@ -25,6 +25,7 @@ import { FcRectangleSelectService } from './rectangleselect.service';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
+import { FcNodeResizingService } from './node-resizing.service';
 
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
@@ -85,6 +86,7 @@ export class NgxFlowchartComponent implements OnInit, DoCheck {
 
   modelService: FcModelService;
   nodeDraggingService: FcNodeDraggingService;
+  nodeResizingService: FcNodeResizingService
   edgeDraggingService: FcEdgeDraggingService;
   mouseoverService: FcMouseOverService;
   rectangleSelectService: FcRectangleSelectService;
@@ -148,6 +150,10 @@ export class NgxFlowchartComponent implements OnInit, DoCheck {
     this.nodeDraggingService = new FcNodeDraggingService(this.modelService, applyFunction,
           this.automaticResize, this.dragAnimation);
 
+    this.nodeResizingService = new FcNodeResizingService(this.modelService, applyFunction,
+      this.automaticResize, 50, 30 // min width/height
+    );
+
     this.edgeDraggingService = new FcEdgeDraggingService(this.modelValidation, this.edgeDrawingService, this.modelService,
       this.model, this.userCallbacks.isValidEdge || null, applyFunction,
       this.dragAnimation, this.edgeStyle);
@@ -170,6 +176,8 @@ export class NgxFlowchartComponent implements OnInit, DoCheck {
       nodeMouseOut: this.mouseoverService.nodeMouseOut.bind(this.mouseoverService),
       connectorMouseEnter: this.mouseoverService.connectorMouseEnter.bind(this.mouseoverService),
       connectorMouseLeave: this.mouseoverService.connectorMouseLeave.bind(this.mouseoverService),
+      nodeResizestart: this.nodeResizingService.resizestart.bind(this.nodeResizingService),
+      nodeResizeend: this.nodeResizingService.resizeend.bind(this.nodeResizingService),
       nodeClicked: (event, node) => {
         this.modelService.nodes.handleClicked(node, event.ctrlKey);
         event.stopPropagation();

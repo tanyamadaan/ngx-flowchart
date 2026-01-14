@@ -1,13 +1,39 @@
 :host {
   position: absolute;
   z-index: 1;
+
   &.fc-dragging {
     z-index: 10;
+  }
+
+  &.fc-resizing {
+    user-select: none;
+    /* Optional: outline during resize */
+    outline: 1px dashed #999;
+    z-index: 20;
+  }
+}
+
+:host(.resizable) {
+
+  /* Show resize handles for resizable nodes */
+  ::ng-deep .fc-resize-handle {
+    display: block;
+  }
+}
+
+:host(:not(.resizable)) {
+
+  /* Hide resize handles for non-resizable nodes */
+  ::ng-deep .fc-resize-handle {
+    display: none !important;
   }
 }
 
 :host ::ng-deep {
-  .fc-leftConnectors, .fc-rightConnectors {
+
+  .fc-leftConnectors,
+  .fc-rightConnectors {
     position: absolute;
     top: 0;
     height: 100%;
@@ -16,6 +42,7 @@
     flex-direction: column;
 
     z-index: -10;
+
     .fc-magnet {
       align-items: center;
     }
@@ -42,8 +69,10 @@
     height: 18px;
 
     border: 10px solid transparent;
-    -moz-background-clip: padding; /* Firefox 3.6 */
-    -webkit-background-clip: padding; /* Safari 4? Chrome 6? */
+    -moz-background-clip: padding;
+    /* Firefox 3.6 */
+    -webkit-background-clip: padding;
+    /* Safari 4? Chrome 6? */
     background-clip: padding-box;
     border-radius: 50% 50%;
     background-color: #F7A789;
@@ -54,4 +83,139 @@
       background-color: #000;
     }
   }
+
+  /* Resize handle container - ensure it's above node content */
+  .fc-resize-handles-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 100;
+
+    &>* {
+      pointer-events: all;
+    }
+  }
+
+  /* Individual resize handles */
+  .fc-resize-handle {
+    position: absolute;
+    background: #007bff;
+    border: 2px solid #ffffff;
+    border-radius: 2px;
+    z-index: 101;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    pointer-events: all;
+    cursor: nwse-resize;
+    z-index: 100;
+    pointer-events: all;
+    bottom: 0;
+    right: 0;
+    width: 12px;
+    height: 12px;
+
+    &:hover {
+      background: #0056b3;
+      transform: scale(1.2);
+    }
+  }
+
+  /* Specific handle positions */
+  .fc-resize-n {
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16px;
+    height: 8px;
+    cursor: ns-resize;
+  }
+
+  .fc-resize-s {
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16px;
+    height: 8px;
+    cursor: ns-resize;
+  }
+
+  .fc-resize-e {
+    right: -6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 16px;
+    cursor: ew-resize;
+  }
+
+  .fc-resize-w {
+    left: -6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 16px;
+    cursor: ew-resize;
+  }
+
+  .fc-resize-ne {
+    top: -6px;
+    right: -6px;
+    width: 12px;
+    height: 12px;
+    cursor: nesw-resize;
+  }
+
+  .fc-resize-nw {
+    top: -6px;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+    cursor: nwse-resize;
+  }
+
+  .fc-resize-se {
+    bottom: -6px;
+    right: -6px;
+    width: 12px;
+    height: 12px;
+    cursor: nwse-resize;
+  }
+
+  .fc-resize-sw {
+    bottom: -6px;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+    cursor: nesw-resize;
+  }
+
+  /* Hide resize handles when not needed */
+  &:not(.resizable) .fc-resize-handle {
+    display: none !important;
+  }
+
+  /* Show on hover for resizable nodes */
+  &.resizable:not(.resizing):hover .fc-resize-handle {
+    display: block;
+  }
+
+  /* Enhanced visibility during resize */
+  &.resizing .fc-resize-handle {
+    background: #0056b3;
+    transform: scale(1.1);
+    display: block !important;
+  }
+}
+
+/* Ensure node content doesn't interfere with resize handles */
+:host ::ng-deep .fc-node-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Make sure connectors are above resize handles */
+:host ::ng-deep .fc-connector {
+  z-index: 90;
 }

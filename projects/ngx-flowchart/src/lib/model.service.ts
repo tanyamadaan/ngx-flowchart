@@ -77,7 +77,7 @@ class ConnectorsModel extends AbstractFcModel<FcConnector> {
     const connectorRectInfo = this.getConnectorRectInfo(connectorId);
     const canvas = this.modelService.canvasHtmlElement;
     if (connectorRectInfo === null || connectorRectInfo === undefined || canvas === null) {
-      return {x: 0, y: 0};
+      return { x: 0, y: 0 };
     }
     let x = connectorRectInfo.type === FlowchartConstants.leftConnectorType ?
       connectorRectInfo.nodeRectInfo.left() : connectorRectInfo.nodeRectInfo.right();
@@ -195,6 +195,12 @@ class NodesModel extends AbstractFcModel<FcNode> {
     this.modelService.detectChanges();
   }
 
+  public findNodeById(nodeId: string): FcNode | null {
+    const model = this.modelService.model;
+    return model.nodes.find((n: FcNode) => n.id === nodeId) || null;
+  }
+
+
 }
 
 class EdgesModel extends AbstractFcModel<FcEdge> {
@@ -292,17 +298,17 @@ export class FcModelService {
   edges: EdgesModel;
 
   constructor(modelValidation: FcModelValidationService,
-              model: FcModel,
-              modelChanged: EventEmitter<any>,
-              detectChangesSubject: Subject<any>,
-              selectedObjects: any[],
-              dropNode: (event: Event, node: FcNode) => void,
-              createEdge: (event: Event, edge: FcEdge) => Observable<FcEdge>,
-              edgeAddedCallback: (edge: FcEdge) => void,
-              nodeRemovedCallback: (node: FcNode) => void,
-              edgeRemovedCallback: (edge: FcEdge) => void,
-              canvasHtmlElement: HTMLElement,
-              svgHtmlElement: SVGElement) {
+    model: FcModel,
+    modelChanged: EventEmitter<any>,
+    detectChangesSubject: Subject<any>,
+    selectedObjects: any[],
+    dropNode: (event: Event, node: FcNode) => void,
+    createEdge: (event: Event, edge: FcEdge) => Observable<FcEdge>,
+    edgeAddedCallback: (edge: FcEdge) => void,
+    nodeRemovedCallback: (node: FcNode) => void,
+    edgeRemovedCallback: (edge: FcEdge) => void,
+    canvasHtmlElement: HTMLElement,
+    svgHtmlElement: SVGElement) {
 
     this.modelValidation = modelValidation;
     this.model = model;
@@ -313,11 +319,11 @@ export class FcModelService {
     this.modelValidation.validateModel(this.model);
     this.selectedObjects = selectedObjects;
 
-    this.dropNode = dropNode || (() => {});
-    this.createEdge = createEdge || ((event, edge) => of({...edge, label: 'label'}));
-    this.edgeAddedCallback = edgeAddedCallback || (() => {});
-    this.nodeRemovedCallback = nodeRemovedCallback || (() => {});
-    this.edgeRemovedCallback = edgeRemovedCallback || (() => {});
+    this.dropNode = dropNode || (() => { });
+    this.createEdge = createEdge || ((event, edge) => of({ ...edge, label: 'label' }));
+    this.edgeAddedCallback = edgeAddedCallback || (() => { });
+    this.nodeRemovedCallback = nodeRemovedCallback || (() => { });
+    this.edgeRemovedCallback = edgeRemovedCallback || (() => { });
 
     this.connectors = new ConnectorsModel(this);
     this.nodes = new NodesModel(this);
@@ -490,4 +496,28 @@ export class FcModelService {
     }
     return this.dragImage;
   }
+
+  updateNodeSize(nodeId: string, width: number, height: number) {
+    console.debug("[FcModelService] updateNodeDimensions called:", {
+      nodeId,
+      width,
+      height
+    });
+    const node = this.nodes.findNodeById(nodeId);
+    if (node) {
+      (node as any)._customWidth = width;
+      (node as any)._customHeight = height;
+      console.debug("[FcModelService] Node updated in model:", node);
+    } else {
+    console.warn("[FcModelService] Node not found for resize:", nodeId);
+  }
+  }
+
+  getNodeSize(node: FcNode) {
+    return {
+      width: (node as any)._customWidth || 150,
+      height: (node as any)._customHeight || 100
+    };
+  }
+
 }
